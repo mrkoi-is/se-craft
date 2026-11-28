@@ -1,7 +1,7 @@
 {
   "name": "se-craft",
   "displayName": "SE Craft",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "软件架构设计、只读代码与架构审查、行为保持重构的工程体系；按语言按需加载规则（首期 Flutter/Dart、Android Kotlin）。",
   "author": { "name": "max" },
   "suggestedPrompts": [

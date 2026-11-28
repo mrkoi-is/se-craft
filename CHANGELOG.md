@@ -1,5 +1,10 @@
 # 变更记录
 
+## 0.1.1 - 2026-11-28
+
+- `hotspots.py`：新增过滤 `.g.kt`、`GeneratedPluginRegistrant`、文件头含生成标记的投影文件，以及可选 `--exclude-tests` 参数。
+- 完成 `flutter-async-gap` 首次独立冷启动盲测（5/5 命中，0 误报，PASS）。
+
 ## 0.1.0 - 2026-11-27
 
 - 新建插件：`se-design`、`se-review`（含 `hotspots.py`）、`se-refactor`。
