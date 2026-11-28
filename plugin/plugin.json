@@ -1,0 +1,12 @@
+{
+  "name": "se-craft",
+  "displayName": "SE Craft",
+  "version": "0.1.0",
+  "description": "软件架构设计、只读代码与架构审查、行为保持重构的工程体系；按语言按需加载规则（首期 Flutter/Dart、Android Kotlin）。",
+  "author": { "name": "max" },
+  "suggestedPrompts": [
+    "用 se-review scope=micro 审查这个目录的代码质量",
+    "用 se-design 为这个新功能给出两个方案并写 ADR",
+    "用 se-refactor 在测试保护下消除这个透传层"
+  ]
+}

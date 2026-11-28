@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "note": "上游跟踪清单。status: watching（观察）/ adopted（已采纳其中思路，见 ADOPTION.md）/ rejected（不采纳）。pinned_sha 表示“已审阅到这个提交”。",
+  "sources": [
+    {
+      "id": "flutter/agent-plugins",
+      "url": "https://github.com/flutter/agent-plugins.git",
+      "branch": "main",
+      "license": "BSD-3-Clause",
+      "status": "watching",
+      "watch_paths": [
+        "skills/flutter-apply-architecture-best-practices",
+        ".agents/agents/reidbaker-agent/skills/code-review",
+        ".agents/agents/reidbaker-agent/skills/api-review"
+      ],
+      "pinned_sha": "ff6d472ee66dbed566c4500edee460c94fde0a02",
+      "reviewed_at": "2026-11-27",
+      "notes": "官方。架构 Skill 默认 ChangeNotifier MVVM，与 Riverpod 项目冲突；code-review 参考价值高。"
+    },
+    {
+      "id": "zakariaf/Flutter-Skills",
+      "url": "https://github.com/zakariaf/Flutter-Skills.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "adopted",
+      "watch_paths": [
+        "skills/flutter-architecture",
+        "skills/async-safety",
+        "skills/dart3-idioms-and-coding-standards"
+      ],
+      "pinned_sha": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "reviewed_at": "2026-11-27",
+      "notes": "Riverpod 3、right-sizing 思路与本体系一致。"
+    },
+    {
+      "id": "evanca/flutter-ai-rules",
+      "url": "https://github.com/evanca/flutter-ai-rules.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "watching",
+      "watch_paths": [
+        "skills/architecture-feature-first",
+        "skills/riverpod"
+      ],
+      "pinned_sha": null,
+      "reviewed_at": null,
+      "notes": "状态管理中立的 feature-first 指南。"
+    },
+    {
+      "id": "kevmoo/dash_skills",
+      "url": "https://github.com/kevmoo/dash_skills.git",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "status": "watching",
+      "watch_paths": [
+        "skills/dart-seal-type-hierarchies",
+        "skills/dart-modern-features",
+        "skills/dart-best-practices"
+      ],
+      "pinned_sha": null,
+      "reviewed_at": null,
+      "notes": "现代 Dart 惯用法，尚未读正文。"
+    },
+    {
+      "id": "serverpod/skills-registry",
+      "url": "https://github.com/serverpod/skills-registry.git",
+      "branch": "main",
+      "license": "BSD-3-Clause",
+      "status": "watching",
+      "watch_paths": [
+        "skills/riverpod"
+      ],
+      "pinned_sha": null,
+      "reviewed_at": null,
+      "notes": "Riverpod 3 细粒度技能，尚未读正文。"
+    },
+    {
+      "id": "mattpocock/skills",
+      "url": "https://github.com/mattpocock/skills.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "adopted",
+      "watch_paths": [
+        "skills/engineering/improve-codebase-architecture",
+        "skills/engineering/codebase-design",
+        "skills/engineering/code-review"
+      ],
+      "pinned_sha": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+      "reviewed_at": "2026-11-27",
+      "notes": "删除测试、单适配器=假想接缝、先找热点。该 Skill 为 disable-model-invocation。"
+    },
+    {
+      "id": "addyosmani/agent-skills",
+      "url": "https://github.com/addyosmani/agent-skills.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "adopted",
+      "watch_paths": [
+        "skills/code-simplification",
+        "skills/code-review-and-quality"
+      ],
+      "pinned_sha": "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74",
+      "reviewed_at": "2026-11-27",
+      "notes": "行为保持、When NOT to use。"
+    },
+    {
+      "id": "obra/superpowers",
+      "url": "https://github.com/obra/superpowers.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "watching",
+      "watch_paths": [
+        "skills/test-driven-development",
+        "skills/verification-before-completion",
+        "skills/writing-skills"
+      ],
+      "pinned_sha": null,
+      "reviewed_at": null,
+      "notes": "研发纪律与 Skill 写法，尚未读正文。"
+    },
+    {
+      "id": "ciembor/agent-rules-books",
+      "url": "https://github.com/ciembor/agent-rules-books.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "watching",
+      "watch_paths": [
+        "_rule-workbench/a-philosophy-of-software-design",
+        "_rule-workbench/refactoring",
+        "_rule-workbench/clean-code",
+        "_rule-workbench/clean-architecture"
+      ],
+      "pinned_sha": null,
+      "reviewed_at": null,
+      "notes": "名著规则提炼素材库，尚未读正文；多书同时启用会互相冲突。"
+    },
+    {
+      "id": "Zhen-Bo/smell-check",
+      "url": "https://github.com/Zhen-Bo/smell-check.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "watching",
+      "watch_paths": [
+        "SKILL.md",
+        "references"
+      ],
+      "pinned_sha": null,
+      "reviewed_at": null,
+      "notes": "坏味道审计结构，尚未读正文。"
+    },
+    {
+      "id": "wondelai/skills",
+      "url": "https://github.com/wondelai/skills.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "watching",
+      "watch_paths": [
+        "clean-code",
+        "clean-architecture"
+      ],
+      "pinned_sha": null,
+      "reviewed_at": null,
+      "notes": "references 拆分可参考；0-10 评分机制明确不采纳。"
+    },
+    {
+      "id": "affaan-m/ECC",
+      "url": "https://github.com/affaan-m/ECC.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "watching",
+      "watch_paths": [
+        "skills/flutter-dart-code-review",
+        "skills/android-clean-architecture",
+        "skills/dart-flutter-patterns"
+      ],
+      "pinned_sha": null,
+      "reviewed_at": null,
+      "notes": "多语言对照样本，路径待核实，尚未读正文。"
+    },
+    {
+      "id": "samber/cc-skills-golang",
+      "url": "https://github.com/samber/cc-skills-golang.git",
+      "branch": "main",
+      "license": "MIT",
+      "status": "watching",
+      "watch_paths": [
+        "skills/golang-design-patterns",
+        "skills/golang-error-handling"
+      ],
+      "pinned_sha": null,
+      "reviewed_at": null,
+      "notes": "第二期 Go 胶囊参考。"
+    }
+  ]
+}
