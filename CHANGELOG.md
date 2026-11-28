@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.1.2 - 2026-11-28
+
+- `hotspots.py`：新增中文生成头标记识别、复数 `/tests/` 与 Python/Java 测试文件过滤（`test_*.py`、`*_test.py`、`*Test.java`）、默认排除 `.widget_preview/`，以及 `--exclude-path` 子路径排除参数。
+
 ## 0.1.1 - 2026-11-28
 
 - `hotspots.py`：新增过滤 `.g.kt`、`GeneratedPluginRegistrant`、文件头含生成标记的投影文件，以及可选 `--exclude-tests` 参数。
