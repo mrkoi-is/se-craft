@@ -14,12 +14,12 @@ description: 维护 se-craft 仓库本身：检查上游开源 Skill 项目的�
 ## 流程
 
 1. **查变化**：`python3 scripts/upstream_sync.py check --diff`，阅读 `reports/upstream/<日期>.md`。报告中“关注路径不存在”的来源，先修正 `upstream/sources.json` 的 `watch_paths`。
-2. **读正文**：对关注路径上有提交的来源，读取差异和最新正文（镜像在 `.cache/upstream/<id>`，可用 `git --no-pager -C <镜像> show <sha>:<path>`）。未读正文不得下结论。
+2. **读正文**：对关注路径上有提交的来源，读取差异和最新正文（镜像在 `.cache/upstream/`，将来源 id 的 `/` 换成 `__`，可用 `git --no-pager -C <镜像> show <sha>:<path>`）。未读正文不得下结论。
 3. **逐条判断**：采纳 / 暂缓 / 拒绝。采纳的条目确定写入位置（某个 SKILL.md、reference 或语言胶囊）。
 4. **改写并补用例**：修改 `plugin/`；在 `evals/cases/` 补能体现改动的用例，或更新“禁止误报”。
 5. **记录**：更新 `upstream/ADOPTION.md`（版本、来源、SHA、采纳与拒绝）；`CHANGELOG.md`；按语义化版本修改 `plugin/plugin.json` 的 `version`。
-6. **固定基线**：`python3 scripts/upstream_sync.py pin <id> ...`，只 pin 已审阅过的来源。
-7. **自检**：`python3 scripts/validate.py` 必须 PASS；按 `evals/README.md` 手动执行受影响的用例并记录到 `evals/RESULTS.md`。
+6. **固定基线**：`python3 scripts/upstream_sync.py pin <id> --sha <已审阅的完整提交号>`，只固定已审阅的版本。省略 `--sha` 会使用最近一次成功的 `check --diff` 快照。
+7. **自检**：运行 `python3 scripts/validate.py` 和 `python3 -m unittest discover -s scripts`，按 `evals/README.md` 用独立会话执行受影响的用例并记录到 `evals/RESULTS.md`。独立包使用 `python3 scripts/build_skill.py` 从插件生成，勿手改安装副本。
 8. **提交**：一次迭代一个提交，提交说明写明版本号与采纳来源。推送需用户明确授权。
 
 ## 新增参考来源

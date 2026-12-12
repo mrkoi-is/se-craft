@@ -4,16 +4,20 @@
 
 官方依据：[Effective Dart](https://dart.dev/effective-dart)、[Flutter 应用架构指南](https://docs.flutter.dev/app-architecture)、[Dart lint 规则](https://dart.dev/tools/linter-rules)、[Riverpod 文档](https://riverpod.dev)。
 
-## 正确性（多为 P0 候选）
+## 正确性与取证
+
+先查 SDK、依赖版本和实际调用路径。分别判断对象是否仍可用、结果是否仍属于当前操作、错误由谁接收。三者需要不同证据。
+
+从同步入口往下追踪每个异步任务，例如 `initState` 里的裸调用、按钮回调和定时器。报告故障时同时标明启动行与出错行，说明返回的 Future 是否被等待、谁兜住异步错误、哪些路径仍会逸出。局部 try 只保护其覆盖的语句。生命周期方法保持同步，交给有完整错误处理的异步方法执行任务。
 
 | 规则 | 识别 | 修正 | 依据 |
 | --- | --- | --- | --- |
-| 异步间隙后使用 BuildContext | `await` 之后调用 `Navigator.of(context)`、`ScaffoldMessenger.of(context)` 等，没有检查 `context.mounted`（State 内为 `mounted`） | await 后先检查；或在 await 前取出所需对象 | lint `use_build_context_synchronously` |
+| 异步间隙后使用 BuildContext | 等待后访问可能已卸载的上下文 | 对 State 自身的 context 检查 mounted，对参数或其他子树检查对应 context.mounted。再次等待后重新判断。导航还要验证目标路由，提前获取 Navigator 无法保证目标没变 | [Dart 诊断](https://dart.dev/tools/diagnostics/use_build_context_synchronously) |
 | await 后 setState | `await` 之后直接 `setState`，没有检查 `mounted` | 先检查 `mounted` | Flutter API 文档 |
-| Notifier 在 await 后写 state | Notifier / AsyncNotifier 方法中 await 后直接 `state = …` | 检查 `ref.mounted`；必要时用请求序号丢弃过期结果 | Riverpod 3 文档 |
-| 资源未释放 | State 中创建的 `TextEditingController`、`StreamSubscription`、`Timer`、`AnimationController` 没有在 `dispose` 释放；provider 创建的资源没有 `ref.onDispose` | 创建方负责释放；借用方只取消自己的订阅 | Flutter API 文档 |
-| 失败被显示为空 | `asyncValue.value ?? []`；catch 后赋值空列表 | 用 `when` 或 switch 区分 loading / error / data；派生数据用 `whenData` | — |
-| 未处理的 Future | 调用返回 Future 的函数，既不 await 也没显式 `unawaited()` | await，或 `unawaited()` 并说明原因 | lint `unawaited_futures`、`discarded_futures` |
+| Notifier 在 await 后写 state | Notifier / AsyncNotifier 方法中 await 后直接 `state = …` | Riverpod 3 可检查 `ref.mounted`，旧版本遵循项目的生命周期协议。若要求最后一次请求生效，用请求序号或取消机制隔离迟到的成功和失败 | [Riverpod 3](https://riverpod.dev/docs/whats_new) |
+| 资源未释放 | State 中创建的 `TextEditingController`、`StreamSubscription`、`Timer`、`AnimationController` 没有在 `dispose` 释放；provider 创建的资源没有 `ref.onDispose` | 资源所有者负责释放。区分缺少清理动作与已证实的持续泄漏 | Flutter API 文档 |
+| 失败被显示为空 | 沿分支验证失败和真实空数据在界面上是否无法区分，检查外层错误提示与保留旧值的设计 | 用 `when` 或 switch 区分 loading / error / data；派生数据用 `whenData` | — |
+| 未处理的 Future | 追踪调用者、事件回调和异步函数内部的异常出口 | 明确谁等待、捕获或报告失败。`unawaited()` 只表示不等待，无法捕获异常。若回调已处理失败，避免重复报告 | [Dart API](https://api.dart.dev/dart-async/unawaited.html) |
 | build 中有副作用 | 在 build 里发请求、写存储、导航、弹窗 | 移到事件回调、`initState` 或 `ref.listen` | Flutter 文档 |
 | 吞掉异常 | `catch (_) {}`，或捕获后既不记录也不传播 | 只捕获能处理的具体类型，其余向上传播 | Effective Dart（错误处理） |
 | 滥用空断言 | 业务数据上大量使用 `!` | 用模式匹配或提前返回处理 null | Effective Dart |
@@ -23,7 +27,7 @@
 
 - build 中用 `ref.watch`，事件回调中用 `ref.read`，SnackBar、导航等副作用用 `ref.listen`。
 - 生成的 provider 默认自动销毁；需要跨路由保留时显式 keepAlive，并写明清理时机。
-- family 参数要正确实现相等性，不要用每次 build 都新建的对象作参数。
+- family 参数需要稳定的相等性与哈希。避免每次 build 都用按身份比较的新对象表示相同的查询。
 
 ## 结构与可读性（多为 P1 / P2）
 
@@ -32,4 +36,4 @@
 - **类型建模**：互斥状态用 `sealed class` 加穷尽 `switch` 表达式；ID、金额等用 `extension type` 或值对象，避免裸 String / int。
 - **不可变数据**：状态对象字段为 final，不对外暴露可变集合引用。
 - **接口按需提取**：只有一个实现、且没有测试替身需求的类，不必提取 `abstract interface class`。
-- **生成文件**（`*.g.dart`、`*.freezed.dart` 等）不审查、不修改。
+- 生成文件按需用于追踪行为，问题定位到生成输入或生成器，避免手工改写产物。

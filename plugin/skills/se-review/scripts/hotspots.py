@@ -4,6 +4,7 @@
 只说明“常改且大”，不等于有缺陷；需要结合审查证据判断。
 """
 import argparse
+import html
 import math
 import os
 import subprocess
@@ -44,26 +45,50 @@ def is_test_path(path):
 
 def git(args, cwd):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_PAGER="cat", PAGER="cat")
-    result = subprocess.run(
-        ["git", "--no-pager", *args],
-        cwd=cwd,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-    )
+    # 从另一个仓库的 Git 环境调用时，仍以 --repo 为准。
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"):
+        env.pop(name, None)
+    try:
+        result = subprocess.run(
+            ["git", "--no-pager", *args],
+            cwd=cwd,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+        )
+    except OSError as exc:
+        sys.exit(f"无法运行 git：{exc}")
     if result.returncode != 0:
-        sys.exit(f"git 失败：{result.stderr.strip()}")
+        sys.exit(f"git 失败：{os.fsdecode(result.stderr).strip()}")
     return result.stdout
+
+
+def source_loc(full):
+    # 旧路径可能已被删除、移至工作区外或被符号链接替代。
+    if os.path.realpath(full) != full or not os.path.isfile(full):
+        return None
+    with open(full, encoding="utf-8", errors="ignore") as handle:
+        if b"\0" in handle.buffer.peek(8192)[:8192]:
+            return None
+        loc = 0
+        for loc, line in enumerate(handle, 1):
+            if loc <= 15 and any(marker in line for marker in GENERATED_MARKERS):
+                return None
+    return loc
+
+
+def table_path(path):
+    # 保留可见中文，转义控制字符和 Markdown 表格分隔符。
+    return html.escape(repr(path)[1:-1], quote=False).replace("|", r"\|")
 
 
 def main():
     parser = argparse.ArgumentParser(description="列出变更热点文件")
-    parser.add_argument("--repo", default=".", help="仓库根目录")
+    parser.add_argument("--repo", default=".", help="仓库根目录或要单独统计的子目录")
     parser.add_argument("--since", default="180.days", help="git log --since 参数")
     parser.add_argument("--top", type=int, default=20)
     parser.add_argument("--ext", default="", help="逗号分隔的后缀，如 .dart,.kt")
-    parser.add_argument("--path", default="", help="限定子目录（相对仓库根）")
+    parser.add_argument("--path", default="", help="限定子目录（相对 --repo 的字面路径）")
     parser.add_argument("--exclude-tests", action="store_true", help="排除测试目录与测试文件")
     parser.add_argument(
         "--exclude-path",
@@ -71,15 +96,22 @@ def main():
         help="逗号分隔的路径子串排除项，如 net/sunniwell/,contracts/",
     )
     args = parser.parse_args()
+    if args.top < 1:
+        parser.error("--top 必须为正整数")
+    repo = os.path.realpath(args.repo)
 
     exts = tuple(e.strip() for e in args.ext.split(",") if e.strip())
     excluded_subpaths = DEFAULT_EXCLUDED_SUBPATHS + tuple(
         p.strip() for p in args.exclude_path.split(",") if p.strip()
     )
-    log_args = ["log", f"--since={args.since}", "--name-only", "--pretty=format:", "--no-merges"]
+    # Git 默认会引用中文路径，且换行与空格本身可能是文件名的一部分。
+    log_args = [
+        "--literal-pathspecs", "log", f"--since={args.since}", "--name-only", "-z", "--relative",
+        "--pretty=format:", "--no-merges", "--no-color", "--no-show-signature",
+    ]
     if args.path:
         log_args += ["--", args.path]
-    churn = Counter(line.strip() for line in git(log_args, args.repo).splitlines() if line.strip())
+    churn = Counter(os.fsdecode(p) for p in git(log_args, repo).split(b"\0") if p)
 
     rows = []
     for path, commits in churn.items():
@@ -91,25 +123,16 @@ def main():
             continue
         if (
             path.endswith(GENERATED_SUFFIXES)
-            or "/generated/" in path
+            or "/generated/" in "/" + path
             or "GeneratedPluginRegistrant" in path
         ):
             continue
-        full = os.path.join(args.repo, path)
-        if not os.path.isfile(full):
-            continue
         try:
-            with open(full, encoding="utf-8", errors="ignore") as handle:
-                head_lines = []
-                loc = 0
-                for idx, line in enumerate(handle):
-                    loc += 1
-                    if idx < 15:
-                        head_lines.append(line)
-                head = "".join(head_lines)
-                if any(marker in head for marker in GENERATED_MARKERS):
-                    continue
-        except OSError:
+            loc = source_loc(os.path.normpath(os.path.join(repo, path)))
+        except OSError as exc:
+            print(f"无法读取 {table_path(path)}：{exc}", file=sys.stderr)
+            continue
+        if loc is None:
             continue
         rows.append((commits * math.log(loc + 1), commits, loc, path))
 
@@ -118,7 +141,9 @@ def main():
     print("| score | commits | LOC | path |")
     print("| ---: | ---: | ---: | --- |")
     for score, commits, loc, path in rows[: args.top]:
-        print(f"| {score:.1f} | {commits} | {loc} | {path} |")
+        print(f"| {score:.1f} | {commits} | {loc} | {table_path(path)} |")
+    if not rows:
+        print("\n> 无匹配文件，请核对提交时间、路径和过滤条件。")
     print("\n> 近似指标：只说明“常改且大”，不等于有缺陷。")
 
 

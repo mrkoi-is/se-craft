@@ -3,7 +3,10 @@
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
+
+import build_skill
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugin"
@@ -14,7 +17,7 @@ ALLOWED_PLUGIN_FIELDS = {
 PERMISSIVE = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC", "CC0-1.0", "Unlicense"}
 STATUSES = {"watching", "adopted", "rejected"}
 MAX_SKILL_LINES = 150
-SKIP_DIRS = {".git", ".cache", "reports"}
+SKIP_DIRS = {".git", ".cache", "reports", "dist"}
 errors = []
 
 
@@ -23,7 +26,7 @@ def err(message):
 
 
 def rel(path):
-    return path.relative_to(ROOT)
+    return path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
 
 
 def parse_frontmatter(text):
@@ -56,9 +59,10 @@ def check_plugin():
 
 
 def check_skills(base):
-    if not base.exists():
-        return
-    for skill_dir in sorted(p for p in base.iterdir() if p.is_dir()):
+    skills = sorted(p for p in base.iterdir() if p.is_dir()) if base.is_dir() else []
+    if not skills:
+        err(f"{rel(base)} 没有技能")
+    for skill_dir in skills:
         skill = skill_dir / "SKILL.md"
         if not skill.exists():
             err(f"{rel(skill_dir)} 缺少 SKILL.md")
@@ -75,7 +79,7 @@ def check_skills(base):
             err(f"{rel(skill)} 的 description 过短，无法支撑触发判断")
         if len(description) > 1024:
             err(f"{rel(skill)} 的 description 超过 1024 字符")
-        lines = text.count("\n") + 1
+        lines = len(text.splitlines())
         if lines > MAX_SKILL_LINES:
             err(f"{rel(skill)} 共 {lines} 行，超过 {MAX_SKILL_LINES} 行；把细节移到 references")
 
@@ -103,6 +107,8 @@ def check_links():
 def check_sources():
     data = json.loads((ROOT / "upstream" / "sources.json").read_text(encoding="utf-8"))
     seen = set()
+    if not data.get("sources"):
+        err("缺少上游来源")
     for src in data.get("sources", []):
         sid = src.get("id", "<无 id>")
         for field in ("id", "url", "branch", "license", "status", "watch_paths"):
@@ -111,6 +117,11 @@ def check_sources():
         if sid in seen:
             err(f"sources.json 重复的 id：{sid}")
         seen.add(sid)
+        pinned = src.get("pinned_sha")
+        if pinned is not None and not re.fullmatch(r"[0-9a-f]{40}([0-9a-f]{24})?", str(pinned)):
+            err(f"{sid} 的基线需使用完整提交号")
+        if bool(pinned) != bool(src.get("reviewed_at")):
+            err(f"{sid} 的基线和审阅日期需同时存在或同时为空")
         if src.get("status") not in STATUSES:
             err(f"sources.json {sid} 的 status 非法：{src.get('status')}")
         if src.get("status") == "adopted" and src.get("license") not in PERMISSIVE:
@@ -125,7 +136,10 @@ def check_sources():
 
 def check_evals():
     cases = ROOT / "evals" / "cases"
-    for case in sorted(p for p in cases.iterdir() if p.is_dir()) if cases.exists() else []:
+    folders = sorted(p for p in cases.iterdir() if p.is_dir()) if cases.is_dir() else []
+    if not folders:
+        err("缺少评测用例")
+    for case in folders:
         spec = case / "case.md"
         if not spec.exists():
             err(f"{rel(case)} 缺少 case.md")
@@ -136,8 +150,23 @@ def check_evals():
                 err(f"{rel(spec)} 缺少“{section[3:]}”小节")
 
 
+def check_codex():
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / build_skill.NAME
+            version = build_skill.build(dest)
+            check_skills(dest.parent)
+            if f'version: "{version}"' not in (dest / "SKILL.md").read_text(encoding="utf-8"):
+                err("技能版本与插件不符")
+            if "$se-craft" not in (dest / "agents/openai.yaml").read_text(encoding="utf-8"):
+                err("Codex 示例缺少技能名")
+    except (OSError, ValueError, KeyError) as exc:
+        err(f"独立技能打包失败 {exc}")
+
+
 def main():
     check_plugin()
+    check_codex()
     check_skills(PLUGIN / "skills")
     check_skills(ROOT / ".agents" / "skills")
     check_links()

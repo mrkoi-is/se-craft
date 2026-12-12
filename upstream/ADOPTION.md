@@ -5,10 +5,21 @@
 | 版本 | 来源 | 上游提交 | 采纳的思路 | 写入位置 | 不采纳的部分与原因 |
 | --- | --- | --- | --- | --- | --- |
 | 0.1.0 | zakariaf/Flutter-Skills | 基线见 sources.json | 按负载决定是否加层，同时防止欠设计和过度设计 | `references/precedence-and-severity.md` 第 4 条；`references/stacks/flutter-dart.md` | 默认单包文件夹起步：由项目契约决定，不写死 |
-| 0.1.0 | mattpocock/skills | 同上 | 删除测试；单个适配器只是假想接缝；先看变更热点再提重构 | `references/module-depth-and-smells.md`；`se-review/scripts/hotspots.py` | HTML 报告、`disable-model-invocation` 的交互形态 |
-| 0.1.0 | addyosmani/agent-skills | 同上 | 简化以“更易读懂”为目标而非行数；明确不该使用的场景；行为保持 | `skills/se-refactor/SKILL.md` | — |
+| 0.1.0 | mattpocock/skills | `bbadaa631c37af594e5a05c9cefacd9956136b18` | 删除测试；单个适配器只是假想接缝；先看变更热点再提重构 | `references/module-depth-and-smells.md`；`se-review/scripts/hotspots.py` | HTML 报告、`disable-model-invocation` 的交互形态 |
+| 0.1.0 | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | 简化以“更易读懂”为目标而非行数；明确不该使用的场景；行为保持 | `skills/se-refactor/SKILL.md` | — |
 | 0.1.0 | wondelai/skills | 未建立 | — | — | **拒绝**：0–10 评分机制，会诱导为凑分拆分代码 |
 | 0.1.0 | flutter/agent-plugins | 未建立 | — | — | 架构 Skill 默认 ChangeNotifier MVVM，不作为通用规则；仅观察 |
+
+## 0.2.0 审阅记录
+
+见[本次差异报告](../reports/upstream/2026-12-12.md)。下列两项均已核对上游差异与变更后的正文，按本仓约定改写。
+
+| 来源与审阅版本 | 采用 | 未采用 |
+| --- | --- | --- |
+| [mattpocock/skills](https://github.com/mattpocock/skills/tree/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering) · `8497ce434abe59d36dc159ef47d46b4f84912c4f` | `se-review` 对工作区检查新增文件，分别核对需求和工程约定。`se-design` 先对齐已有领域词汇。 | PR 与本地工作树分开审查，避免把未提交的改动算进 PR。无需其他插件、自动写术语表或生成 HTML。 |
+| [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills/tree/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/code-review-and-quality) · `57d90c8b288b6d87787e6451f24af6e095ef4488` | `se-review` 区分工具失败、未执行与无结果。`hotspots.py` 使用非交互 Git 和 NUL 分隔的文件名。 | 保留项目既有工具与纯文本报告，未新增外部命令依赖。 |
+
+另有 2 个已建基线的来源无更新。9 个待观察来源仅检查了可访问性和关注路径，尚未进行首次内容审阅，保留原状态。
 
 ## 新增记录的要求
 

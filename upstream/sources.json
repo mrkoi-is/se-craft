@@ -85,8 +85,8 @@
         "skills/engineering/codebase-design",
         "skills/engineering/code-review"
       ],
-      "pinned_sha": "bbadaa631c37af594e5a05c9cefacd9956136b18",
-      "reviewed_at": "2026-11-27",
+      "pinned_sha": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
+      "reviewed_at": "2026-12-12",
       "notes": "删除测试、单适配器=假想接缝、先找热点。该 Skill 为 disable-model-invocation。"
     },
     {
@@ -99,8 +99,8 @@
         "skills/code-simplification",
         "skills/code-review-and-quality"
       ],
-      "pinned_sha": "e997ac5b9a74eab332d5e9793bb38a38c8cfdd74",
-      "reviewed_at": "2026-11-27",
+      "pinned_sha": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "reviewed_at": "2026-12-12",
       "notes": "行为保持、When NOT to use。"
     },
     {
