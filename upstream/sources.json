@@ -1,6 +1,6 @@
 {
-  "schema": 1,
-  "note": "上游跟踪清单。status: watching（观察）/ adopted（已采纳其中思路，见 ADOPTION.md）/ rejected（不采纳）。pinned_sha 表示“已审阅到这个提交”。",
+  "schema": 2,
+  "note": "pinned_sha、reviewed_branch 和 reviewed_paths 共同表示已审范围。watch_paths 表示下次检查范围。watching 表示观察，adopted 表示已采纳部分思路，rejected 表示拒绝。",
   "sources": [
     {
       "id": "flutter/agent-plugins",
@@ -15,7 +15,13 @@
       ],
       "pinned_sha": "ff6d472ee66dbed566c4500edee460c94fde0a02",
       "reviewed_at": "2026-11-27",
-      "notes": "官方。架构 Skill 默认 ChangeNotifier MVVM，与 Riverpod 项目冲突；code-review 参考价值高。"
+      "notes": "官方。架构 Skill 默认 ChangeNotifier MVVM，与 Riverpod 项目冲突；code-review 参考价值高。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        ".agents/agents/reidbaker-agent/skills/api-review",
+        ".agents/agents/reidbaker-agent/skills/code-review",
+        "skills/flutter-apply-architecture-best-practices"
+      ]
     },
     {
       "id": "zakariaf/Flutter-Skills",
@@ -30,7 +36,13 @@
       ],
       "pinned_sha": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
       "reviewed_at": "2026-11-27",
-      "notes": "Riverpod 3、right-sizing 思路与本体系一致。"
+      "notes": "Riverpod 3、right-sizing 思路与本体系一致。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "skills/async-safety",
+        "skills/dart3-idioms-and-coding-standards",
+        "skills/flutter-architecture"
+      ]
     },
     {
       "id": "evanca/flutter-ai-rules",
@@ -42,9 +54,14 @@
         "skills/architecture-feature-first",
         "skills/riverpod"
       ],
-      "pinned_sha": null,
-      "reviewed_at": null,
-      "notes": "状态管理中立的 feature-first 指南。"
+      "pinned_sha": "cd3a416156c446aa56fb086748afe1414fca4080",
+      "reviewed_at": "2026-12-14",
+      "notes": "观察按功能组织及状态所有权，目录与状态库由项目决定。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "skills/architecture-feature-first",
+        "skills/riverpod"
+      ]
     },
     {
       "id": "kevmoo/dash_skills",
@@ -57,9 +74,15 @@
         "skills/dart-modern-features",
         "skills/dart-best-practices"
       ],
-      "pinned_sha": null,
-      "reviewed_at": null,
-      "notes": "现代 Dart 惯用法，尚未读正文。"
+      "pinned_sha": "3b788be08fcd98d64d7cdd5ee56e030e3093cc1d",
+      "reviewed_at": "2026-12-14",
+      "notes": "观察类型封闭前的 SDK、导出和外部实现约束。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "skills/dart-best-practices",
+        "skills/dart-modern-features",
+        "skills/dart-seal-type-hierarchies"
+      ]
     },
     {
       "id": "serverpod/skills-registry",
@@ -70,9 +93,13 @@
       "watch_paths": [
         "skills/riverpod"
       ],
-      "pinned_sha": null,
-      "reviewed_at": null,
-      "notes": "Riverpod 3 细粒度技能，尚未读正文。"
+      "pinned_sha": "8e1512102719e84bdec752dfe3de4770792f3022",
+      "reviewed_at": "2026-12-14",
+      "notes": "观察订阅释放和隔离容器。结合实际依赖版本复核。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "skills/riverpod"
+      ]
     },
     {
       "id": "mattpocock/skills",
@@ -85,9 +112,15 @@
         "skills/engineering/codebase-design",
         "skills/engineering/code-review"
       ],
-      "pinned_sha": "8497ce434abe59d36dc159ef47d46b4f84912c4f",
-      "reviewed_at": "2026-12-12",
-      "notes": "删除测试、单适配器=假想接缝、先找热点。该 Skill 为 disable-model-invocation。"
+      "pinned_sha": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+      "reviewed_at": "2026-12-14",
+      "notes": "设想删除模块，按契约判断单实现，先找热点。仅架构扫描禁模型自动触发。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "skills/engineering/code-review",
+        "skills/engineering/codebase-design",
+        "skills/engineering/improve-codebase-architecture"
+      ]
     },
     {
       "id": "addyosmani/agent-skills",
@@ -101,7 +134,12 @@
       ],
       "pinned_sha": "57d90c8b288b6d87787e6451f24af6e095ef4488",
       "reviewed_at": "2026-12-12",
-      "notes": "行为保持、When NOT to use。"
+      "notes": "行为保持、When NOT to use。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "skills/code-review-and-quality",
+        "skills/code-simplification"
+      ]
     },
     {
       "id": "obra/superpowers",
@@ -114,9 +152,15 @@
         "skills/verification-before-completion",
         "skills/writing-skills"
       ],
-      "pinned_sha": null,
-      "reviewed_at": null,
-      "notes": "研发纪律与 Skill 写法，尚未读正文。"
+      "pinned_sha": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "reviewed_at": "2026-12-14",
+      "notes": "候选为独立期望与技能前后对照。拒绝强制删除先写的实现。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "skills/test-driven-development",
+        "skills/verification-before-completion",
+        "skills/writing-skills"
+      ]
     },
     {
       "id": "ciembor/agent-rules-books",
@@ -128,11 +172,26 @@
         "_rule-workbench/a-philosophy-of-software-design",
         "_rule-workbench/refactoring",
         "_rule-workbench/clean-code",
-        "_rule-workbench/clean-architecture"
+        "_rule-workbench/clean-architecture",
+        "a-philosophy-of-software-design/a-philosophy-of-software-design.md",
+        "refactoring/refactoring.md",
+        "clean-code/clean-code.md",
+        "clean-architecture/clean-architecture.md"
       ],
-      "pinned_sha": null,
-      "reviewed_at": null,
-      "notes": "名著规则提炼素材库，尚未读正文；多书同时启用会互相冲突。"
+      "pinned_sha": "893a88a6fce3a80c565bf39ac65021b43a8b2990",
+      "reviewed_at": "2026-12-14",
+      "notes": "候选为用同一调用比较恢复成本。四条 full.md 链接的实际目标也纳入跟踪。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "_rule-workbench/a-philosophy-of-software-design",
+        "_rule-workbench/clean-architecture",
+        "_rule-workbench/clean-code",
+        "_rule-workbench/refactoring",
+        "a-philosophy-of-software-design/a-philosophy-of-software-design.md",
+        "clean-architecture/clean-architecture.md",
+        "clean-code/clean-code.md",
+        "refactoring/refactoring.md"
+      ]
     },
     {
       "id": "Zhen-Bo/smell-check",
@@ -144,9 +203,14 @@
         "SKILL.md",
         "references"
       ],
-      "pinned_sha": null,
-      "reviewed_at": null,
-      "notes": "坏味道审计结构，尚未读正文。"
+      "pinned_sha": "be754f15da3a0c511c1400c479d0c20399ecdd11",
+      "reviewed_at": "2026-12-14",
+      "notes": "候选为空洞断言与动态入口举证。拒绝通用阈值与全仓打分。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "SKILL.md",
+        "references"
+      ]
     },
     {
       "id": "wondelai/skills",
@@ -158,9 +222,14 @@
         "clean-code",
         "clean-architecture"
       ],
-      "pinned_sha": null,
-      "reviewed_at": null,
-      "notes": "references 拆分可参考；0-10 评分机制明确不采纳。"
+      "pinned_sha": "436074a61568d7805e94607bdedec4a73784a6da",
+      "reviewed_at": "2026-12-14",
+      "notes": "以折扣作用范围变化作表征测试反例。拒绝按行数和总分驱动拆分。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "clean-architecture",
+        "clean-code"
+      ]
     },
     {
       "id": "affaan-m/ECC",
@@ -173,9 +242,15 @@
         "skills/android-clean-architecture",
         "skills/dart-flutter-patterns"
       ],
-      "pinned_sha": null,
-      "reviewed_at": null,
-      "notes": "多语言对照样本，路径待核实，尚未读正文。"
+      "pinned_sha": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "reviewed_at": "2026-12-14",
+      "notes": "三份关注文件已核实。保留平台特有反例，拒绝强制模板。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "skills/android-clean-architecture",
+        "skills/dart-flutter-patterns",
+        "skills/flutter-dart-code-review"
+      ]
     },
     {
       "id": "samber/cc-skills-golang",
@@ -187,9 +262,14 @@
         "skills/golang-design-patterns",
         "skills/golang-error-handling"
       ],
-      "pinned_sha": null,
-      "reviewed_at": null,
-      "notes": "第二期 Go 胶囊参考。"
+      "pinned_sha": "545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf",
+      "reviewed_at": "2026-12-14",
+      "notes": "观察调用侧接口和错误契约。Go 专属约束留待有语言夹具时复核。",
+      "reviewed_branch": "main",
+      "reviewed_paths": [
+        "skills/golang-design-patterns",
+        "skills/golang-error-handling"
+      ]
     }
   ]
 }

@@ -25,7 +25,7 @@ description: 只读审查代码、PR、工作区变更或架构，按证据给�
 ## 选择证据
 
 - 先读[裁决顺序与严重级](../../references/precedence-and-severity.md)。按问题选择一种或两种视角。
-- **macro** 沿入口、读写点、资源释放和依赖方向追一条真实业务路径，参照[模块深度与坏味道](../../references/module-depth-and-smells.md)。未给范围且有 Git 历史时，可用[热点脚本](scripts/hotspots.py)定位候选。从技能根目录运行 `python3 scripts/hotspots.py --repo "/仓库绝对路径" --since 180.days --top 20`。按实际语言选用 `--ext`，需要时用 `--path` 缩小到子目录。热点只反映提交频次和当前行数。空结果、浅克隆或无法执行时，从入口和依赖图继续。
+- **macro** 沿入口、读写点、资源释放和依赖方向追一条真实业务路径，参照[模块深度与坏味道](../../references/module-depth-and-smells.md)。仅在查看当前工作树且有 Git 历史时，可用[热点脚本](scripts/hotspots.py)定位候选。从技能根目录运行 `python3 scripts/hotspots.py --repo "/仓库绝对路径" --since 180.days --top 20`。按实际语言选用 `--ext`，需要时用 `--path` 缩小到子目录。热点混合 HEAD 历史与当前行数，禁用于暂存区或 PR 快照。非零退出需列漏读或执行错误，部分结果只作线索。空结果、浅克隆或无法执行时，从入口和依赖图继续。
 - **micro** 沿输入、分支、失败、并发时序和可见副作用检查，再看[坏味道](../../references/module-depth-and-smells.md)与[测试价值](../../references/testing-value.md)。涉及相应代码时加载 [Flutter / Dart](../../references/stacks/flutter-dart.md) 或 [Android / Kotlin](../../references/stacks/android-kotlin.md)。其他语言依据项目版本、测试和可查证的语言约定。
 - 优先复用已有分析结果。只运行能确认符合只读范围的非交互检查，保留退出状态和错误。会改写文件、安装依赖或触发外部任务的命令跳过，继续静态取证。工具报告仍需检查触发条件与实际影响。
 

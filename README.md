@@ -35,4 +35,6 @@ python3 scripts/build_skill.py
 
 - 编辑 [原插件](plugin/README.md)、[独立入口模板](codex/SKILL.md.in)或[界面配置](codex/agents/openai.yaml)。版本号来自 [plugin.json](plugin/plugin.json)。打包时重写模式指南的本地链接，不需要在两处手工维护规则。
 - 按[用例说明](evals/README.md)复测变更部分。查看[评测结果](evals/RESULTS.md)、[审计报告](reports/audit-0.2.0.md)和[版本记录](CHANGELOG.md)。
-- 运行 `python3 scripts/upstream_sync.py check --diff` 生成[上游报告](reports/upstream/)。可加 `--only <来源>`，另存局部报告。按[迭代流程](.agents/skills/upstream-iteration/SKILL.md)审阅差异和原文，更新[采纳记录](upstream/ADOPTION.md)。用 `python3 scripts/upstream_sync.py pin <来源> --sha <已审阅完整提交号>` 固定[跟踪基线](upstream/sources.json)。
+- `python3 scripts/upstream_sync.py check` 只查分支头。`check --diff` 对比已审提交，列关注路径的提交与净变化、范围外文件总数和样例。两者都可加 `--only mattpocock/skills`，每次检查[单独存档](reports/upstream/)。
+- 按[迭代流程](.agents/skills/upstream-iteration/SKILL.md)阅读固定提交的正文和[评估](reports/upstream/2026-12-14-review.md)。完成后运行 `python3 scripts/upstream_sync.py pin <来源> --sha <已审阅完整提交号>` 固定[跟踪基线](upstream/sources.json)，实际采用另写[采纳记录](upstream/ADOPTION.md)。
+- 最近的成功差异快照须匹配来源、分支、路径、完整提交和报告。失败后重新检查。首审或范围变化必须逐个指定提交。仅在全部来源均已审阅、范围稳定且快照有效时才用 `pin --all`。

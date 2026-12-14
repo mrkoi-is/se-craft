@@ -25,6 +25,10 @@
 
 [mattpocock/skills](https://github.com/mattpocock/skills/tree/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/scripts) · `dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf`。借鉴严格检查重复字段、描述类型和只读版本核对的思路。用标准库实现本仓技能头部子集和运行文件比较，保留原构建方式。安装与构建分别验证，未引入 Node 安装器。审查命令约束依据 Git 文档及[本地探针](../evals/cases/review-worktree/case.md)，见[迭代提案](../reports/iteration-plan-2026-12-14.md)。此处为专项取证，不改变原三目录基线。
 
+## 0.2.2 跟踪范围与首次审阅
+
+[差异快照](../reports/upstream/2026-12-14-040838-5dc10a87-diff.md)与[逐项审阅](../reports/upstream/2026-12-14-review.md)列出九个首次审阅来源的完整提交、证据、候选与拒绝理由。保留三条未变基线，确认 mattpocock/skills 的四处范围外变化。只固定经核对的版本，九项仍为观察。热点修正来自本地误筛和模拟读错回归，未引入其他项目的打分算法。
+
 ## 新增记录的要求
 
 - 写清上游提交 SHA（`pin` 之后从 sources.json 复制）。

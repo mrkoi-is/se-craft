@@ -1,4 +1,5 @@
 """只在临时源码副本中制造无效的入口、链接和评测文件。"""
+import json
 import shutil
 import subprocess
 import sys
@@ -39,6 +40,22 @@ class ValidateTests(unittest.TestCase):
         template.write_text(template.read_text(encoding="utf-8").replace(
             "  version:", '  version: "1.0.0"\n  version:'), encoding="utf-8")
         self.validate("version")
+
+    def test_source_scope_is_recorded_separately(self):
+        path = self.root / "upstream/sources.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        src = next(s for s in data["sources"] if s["pinned_sha"])
+        src["watch_paths"].append("new/path")
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.validate()
+        for key, value in (("reviewed_branch", None), ("reviewed_paths", []),
+                           ("watch_paths", ["../parent"]), ("watch_paths", ["a", "a"]),
+                           ("reviewed_paths", ["/etc"]), ("reviewed_paths", [None])):
+            with self.subTest(key=key, value=value):
+                previous, src[key] = src[key], value
+                path.write_text(json.dumps(data), encoding="utf-8")
+                self.validate(key)
+                src[key] = previous
 
     def test_empty_sections(self):
         spec = self.root / "evals/cases/refactor-price/case.md"

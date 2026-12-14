@@ -115,8 +115,22 @@ def check_sources():
             err(f"sources.json {sid} 的 status 非法：{src.get('status')}")
         if src.get("status") == "adopted" and src.get("license") not in PERMISSIVE:
             err(f"sources.json {sid} 许可证 {src.get('license')} 不在允许采纳的列表中")
-        if not isinstance(src.get("watch_paths"), list) or not src.get("watch_paths"):
-            err(f"sources.json {sid} 的 watch_paths 必须是非空列表")
+        if not isinstance(src.get("branch"), str) or not src["branch"].strip():
+            err(f"sources.json {sid} 的 branch 不能为空")
+        branch = src.get("reviewed_branch")
+        if (pinned and (not isinstance(branch, str) or not branch.strip())) or (not pinned and branch is not None):
+            err(f"{sid} 的 reviewed_branch 必须与基线同时记录")
+        for key in ("watch_paths", "reviewed_paths"):
+            paths = src.get(key)
+            if key == "reviewed_paths" and not pinned:
+                if paths != []:
+                    err(f"{sid} 未建立基线，reviewed_paths 应为空列表")
+                continue
+            if (not isinstance(paths, list) or not paths
+                    or any(not isinstance(p, str) or not p.strip() or "\x00" in p
+                           or any(part in ("", ".", "..") for part in p.split("/")) for p in paths)
+                    or len(set(paths)) != len(paths)):
+                err(f"sources.json {sid} 的 {key} 必须为不重复的仓库相对路径列表")
     adoption = (ROOT / "upstream" / "ADOPTION.md").read_text(encoding="utf-8")
     for src in data.get("sources", []):
         if src.get("status") == "adopted" and src["id"] not in adoption:
