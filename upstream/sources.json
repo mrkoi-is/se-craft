@@ -146,7 +146,7 @@
       "url": "https://github.com/obra/superpowers.git",
       "branch": "main",
       "license": "MIT",
-      "status": "watching",
+      "status": "adopted",
       "watch_paths": [
         "skills/test-driven-development",
         "skills/verification-before-completion",
@@ -154,7 +154,7 @@
       ],
       "pinned_sha": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "reviewed_at": "2026-12-14",
-      "notes": "候选为独立期望与技能前后对照。拒绝强制删除先写的实现。",
+      "notes": "采用独立期望及技能改前改后对照。拒绝强制删除先写的实现。",
       "reviewed_branch": "main",
       "reviewed_paths": [
         "skills/test-driven-development",
@@ -167,7 +167,7 @@
       "url": "https://github.com/ciembor/agent-rules-books.git",
       "branch": "main",
       "license": "MIT",
-      "status": "watching",
+      "status": "adopted",
       "watch_paths": [
         "_rule-workbench/a-philosophy-of-software-design",
         "_rule-workbench/refactoring",
@@ -180,7 +180,7 @@
       ],
       "pinned_sha": "893a88a6fce3a80c565bf39ac65021b43a8b2990",
       "reviewed_at": "2026-12-14",
-      "notes": "候选为用同一调用比较恢复成本。四条 full.md 链接的实际目标也纳入跟踪。",
+      "notes": "按实际调用的状态和恢复负担比较方案。跟踪四条 full.md 链接及其目标。",
       "reviewed_branch": "main",
       "reviewed_paths": [
         "_rule-workbench/a-philosophy-of-software-design",
@@ -198,14 +198,14 @@
       "url": "https://github.com/Zhen-Bo/smell-check.git",
       "branch": "main",
       "license": "MIT",
-      "status": "watching",
+      "status": "adopted",
       "watch_paths": [
         "SKILL.md",
         "references"
       ],
       "pinned_sha": "be754f15da3a0c511c1400c479d0c20399ecdd11",
       "reviewed_at": "2026-12-14",
-      "notes": "候选为空洞断言与动态入口举证。拒绝通用阈值与全仓打分。",
+      "notes": "仅采纳按动态入口核实可达性的思路。拒绝通用阈值和全仓打分。",
       "reviewed_branch": "main",
       "reviewed_paths": [
         "SKILL.md",

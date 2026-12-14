@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -26,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugin"
 MODES = ("se-review", "se-design", "se-refactor")
 NAME = "se-craft"
+COMMIT = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
 
 def checked_source(path):
@@ -164,11 +166,24 @@ def directory_files(folder):
     return files
 
 
-def zip_files(path):
-    if not stat.S_ISREG(path.lstat().st_mode):
-        raise ValueError(f"ZIP 不是常规文件 {path}")
+def check_artifact(path, *, writing=False):
+    if path.parent.is_symlink():
+        raise ValueError(f"输出目录不能是符号链接 {path.parent}")
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError:
+        if writing:
+            return
+        raise
+    if not stat.S_ISREG(mode):
+        raise ValueError(f"产物类型异常或符号链接 {path}")
+
+
+def inspect_zip(path):
+    """对同一打开的 ZIP 核对包内文件及包本身的 SHA-256。"""
+    check_artifact(path)
     files = {}
-    with zipfile.ZipFile(path) as package:
+    with path.open("rb") as raw, zipfile.ZipFile(raw) as package:
         for info in package.infolist():
             name = info.filename
             relative = name.removeprefix(NAME + "/")
@@ -178,7 +193,113 @@ def zip_files(path):
                 raise ValueError(f"ZIP 文件路径重复或类型异常 {name!r}")
             with package.open(info) as stream:
                 files[relative] = digest(stream)
-    return files
+        raw.seek(0)
+        return files, digest(raw)
+
+
+def git_source(*, head_only=False):
+    """仅查询本地源码根。允许子模块或 worktree 的 .git 文件，不继承父仓库。"""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="")
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+        env.pop(key, None)
+
+    def git(*args):
+        return subprocess.check_output(
+            ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", *args],
+            cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
+        ).rstrip(b"\n")
+
+    try:
+        git_dir = ROOT / ".git"
+        if git_dir.is_symlink() or not git_dir.exists():
+            return None, None
+        if Path(os.fsdecode(git("rev-parse", "--show-toplevel"))).resolve() != ROOT:
+            return None, None
+        head = git("rev-parse", "--verify", "HEAD^{commit}").decode("ascii")
+        if not COMMIT.fullmatch(head):
+            return None, None
+        # 只读核对时避免 status 触发项目的 clean 过滤器。
+        if head_only:
+            return head, None
+        changes = git("status", "--porcelain=v1", "-z", "--untracked-files=normal",
+                      "--ignore-submodules=none")
+        return head, bool(changes)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+        return None, None
+
+
+def read_record(path):
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("重复字段")
+        return fields
+
+    check_artifact(path)
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    if not isinstance(data, dict) or type(data.get("schema")) is not int or data["schema"] != 1:
+        raise ValueError("未知格式")
+    if set(data) != {"schema", "version", "sha256", "commit", "dirty"}:
+        raise ValueError("字段不完整或未知")
+    if (path.stem != f"{NAME}-{data['version']}" or not isinstance(data["sha256"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", data["sha256"])):
+        raise ValueError("版本或哈希格式错误")
+    head, dirty = data["commit"], data["dirty"]
+    if head is not None or dirty is not None:
+        if not isinstance(head, str) or not COMMIT.fullmatch(head) or not isinstance(dirty, bool):
+            raise ValueError("提交号或工作区状态错误")
+    return data
+
+
+def report_record(output, sha256):
+    """来源为构建时的本地观察，内容一致性另按运行文件判断。"""
+    record = output.with_suffix(".json")
+    try:
+        data = read_record(record)
+        if sha256 is None:
+            print("来源记录：ZIP 不可用，无法核对")
+        elif sha256 != data["sha256"]:
+            print("来源记录与 ZIP 的 SHA-256 不匹配，不能证明构建提交")
+        elif record.stat().st_mtime_ns < output.stat().st_mtime_ns:
+            print("来源记录早于 ZIP，不能证明构建提交")
+        else:
+            print(f"来源记录：ZIP SHA-256 匹配 {sha256}")
+            head, dirty = data["commit"], data["dirty"]
+            if head is None:
+                print("构建时 Git 状态未知，不能证明构建提交")
+                return
+            print(f"记录的构建时 HEAD {head}，工作区{'有改动，不能证明构建提交' if dirty else '干净'}")
+            current, _ = git_source(head_only=True)
+            if current is None:
+                print("当前 Git 状态未知")
+            elif head != current:
+                print(f"构建时 HEAD 与当前 HEAD 不同，当前为 {current}")
+            else:
+                print("当前 HEAD 与记录相同")
+    except FileNotFoundError:
+        print(f"来源记录缺失，不能证明构建提交：{record}")
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"来源记录无效，不能证明构建提交：{exc}")
+
+
+def report_antigravity():
+    path = Path.home() / ".gemini/config/plugins" / NAME
+    try:
+        if path.is_symlink():
+            raw = os.readlink(path)
+            try:
+                dest = path.resolve(strict=True)
+            except (OSError, RuntimeError):
+                print(f"Antigravity 链接失效：{path} → {raw}")
+                return
+            state = "指向当前插件" if dest == PLUGIN else "指向其他位置"
+            print(f"Antigravity {state}：{path} → {dest}")
+        elif path.exists():
+            print(f"Antigravity 非符号链接：{path}")
+        else:
+            print(f"Antigravity 未安装：{path}")
+    except OSError as exc:
+        print(f"Antigravity 无法判定：{exc}")
 
 
 def compare(left, right, label):
@@ -201,14 +322,14 @@ def compare(left, right, label):
 
 def check(src, output, target):
     """只在临时目录构建。任一项不可读时，仍尝试比较另两项。"""
-    expected = packed = installed = None
+    expected = packed = installed = sha256 = None
     try:
         build(src)
         expected = directory_files(src)
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"源码构建失败：{exc}")
     try:
-        packed = zip_files(output)
+        packed, sha256 = inspect_zip(output)
     except FileNotFoundError:
         print(f"ZIP 缺失：{output}")
     except (OSError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error, EOFError) as exc:
@@ -222,6 +343,8 @@ def check(src, output, target):
     source_zip = compare(expected, packed, "源码 ↔ ZIP")
     source_install = compare(expected, installed, "源码 ↔ Codex")
     compare(packed, installed, "ZIP ↔ Codex")
+    report_record(output, sha256)
+    report_antigravity()
     if source_install and not source_zip:
         print("安装与当前源码一致，可运行 python3 scripts/build_skill.py 单独重打 ZIP。")
     return 0 if source_zip and source_install else 1
@@ -230,13 +353,14 @@ def check(src, output, target):
 def publish(src, output, target=None):
     """安装就位前始终保留旧包。两处不共享原子提交，分别报告结果。"""
     expected = directory_files(src)
-    if output.parent.is_symlink():
-        raise ValueError(f"输出目录不能是符号链接 {output.parent}")
+    check_artifact(output, writing=True)
+    head, dirty = git_source()
     output.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         staged = Path(tmp) / output.name
         archive(src, staged)
-        if zip_files(staged) != expected:
+        packed, sha256 = inspect_zip(staged)
+        if packed != expected:
             raise ValueError("临时 ZIP 校验失败")
         if target is not None:
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -257,13 +381,26 @@ def publish(src, output, target=None):
                               "python3 scripts/build_skill.py 单独重打 ZIP。") from exc
             raise
         print(output)
+        record = output.with_suffix(".json")
+        try:
+            check_artifact(record, writing=True)
+            data = {"schema": 1, "version": output.stem.removeprefix(NAME + "-"),
+                    "sha256": sha256, "commit": head, "dirty": dirty}
+            staged_record = staged.with_suffix(".json")
+            staged_record.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            os.replace(staged_record, record)
+        except (OSError, ValueError) as exc:
+            raise OSError(f"来源记录更新失败：{exc}。已保留 ZIP 及已有安装，"
+                          "可运行 python3 scripts/build_skill.py 重新打包。") from exc
+        print(record)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--install", action="store_true", help="同时安装到 Codex 全局目录，已有安装不覆盖")
-    mode.add_argument("--check", action="store_true", help="只读核对源码、ZIP 和 Codex 安装文件")
+    mode.add_argument("--check", action="store_true",
+                      help="只读核对源码、ZIP 和 Codex 运行文件，另报构建来源和 Antigravity 链接")
     args = parser.parse_args(argv)
     home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
     target = home / "skills" / NAME

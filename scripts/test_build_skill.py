@@ -1,6 +1,8 @@
 """在隔离工作区验证技能分发包和本机安装，不写入真实技能目录。"""
 import contextlib
+import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import shutil
@@ -72,17 +74,198 @@ class BuildCommandTests(unittest.TestCase):
             shutil.copyfile(build_skill.ROOT / "scripts" / name, self.script.parent / name)
         self.home = self.root / "Codex Home"
         self.target = self.home / "skills/se-craft"
+        self.link = self.root / ".gemini/config/plugins/se-craft"
+        self.env = dict(os.environ, CODEX_HOME=str(self.home), HOME=str(self.root))
         self.dist = self.src / "dist"
         self.template = self.src / "codex/SKILL.md.in"
 
     def command(self, *args, code=0):
         result = subprocess.run([sys.executable, str(self.script), *args],
-                                env=dict(os.environ, CODEX_HOME=str(self.home)), text=True,
+                                env=self.env, text=True,
                                 stdin=subprocess.DEVNULL, cwd=self.root, capture_output=True)
         out = result.stdout + result.stderr
         self.assertEqual(result.returncode, code, out)
         self.assertNotIn("Traceback", out)
         return out
+
+    def git(self, *args, cwd=None):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=test", "-c", "user.email=test@example.test",
+             "-c", "commit.gpgSign=false", *args],
+            env=self.env, cwd=cwd or self.src, text=True, stderr=subprocess.PIPE,
+        ).strip()
+
+    def create_repo(self, cwd=None):
+        folder = cwd or self.src
+        (folder / ".gitignore").write_text("dist/\n", encoding="utf-8")
+        self.git("init", "-q", cwd=folder)
+        self.git("add", ".", cwd=folder)
+        self.git("commit", "-qm", "initial", cwd=folder)
+        return self.git("rev-parse", "HEAD", cwd=folder)
+
+    def artifacts(self):
+        output, = self.dist.glob("*.zip")
+        return output, output.with_suffix(".json")
+
+    def check(self, code=0):
+        log = io.StringIO()
+        with mock.patch.multiple(build_skill, ROOT=self.src, PLUGIN=self.src / "plugin"), \
+                mock.patch.dict(os.environ, self.env), \
+                contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
+            result = build_skill.main(["--check"])
+        self.assertEqual(result, code, log.getvalue())
+        return log.getvalue()
+
+    def test_provenance_matches_zip_and_records_local_git_without_remote(self):
+        first = self.create_repo()
+        self.command("--install")
+        output, record = self.artifacts()
+        old = output.read_bytes()
+        info = json.loads(record.read_bytes())
+        self.assertEqual(info["sha256"], hashlib.sha256(old).hexdigest())
+        self.assertEqual(info["commit"], first)
+        self.assertIs(info["dirty"], False)
+        # status 可能触发项目的 clean 过滤器。核对阶段只取当前 HEAD。
+        with mock.patch.object(subprocess, "check_output", wraps=subprocess.check_output) as calls:
+            self.assertIn(first, self.check())
+            self.assertFalse(any("status" in call.args[0] for call in calls.call_args_list))
+        # 修改非运行文件，ZIP 仍应逐字节一致。
+        (self.src / "notes").touch()
+        self.command()
+        self.assertEqual(output.read_bytes(), old)
+        self.assertIs(json.loads(record.read_bytes())["dirty"], True)
+        self.assertIn("不能证明", self.check())
+        self.git("add", "notes")
+        self.command()
+        self.assertIs(json.loads(record.read_bytes())["dirty"], True)
+        self.git("commit", "-qm", "notes")
+        out = self.check()
+        self.assertIn("当前 HEAD 不同", out)
+        self.command()
+        self.assertEqual(output.read_bytes(), old)
+        self.assertEqual(json.loads(record.read_bytes())["commit"], self.git("rev-parse", "HEAD"))
+
+    def test_unknown_git_and_enclosing_repository_do_not_claim_commit(self):
+        self.create_repo(self.root)
+        self.command("--install")
+        output, record = self.artifacts()
+        old = output.read_bytes()
+        for missing in (False, True):
+            if missing:
+                self.create_repo()
+                self.env["PATH"] = ""
+            self.command()
+            data = json.loads(record.read_bytes())
+            self.assertIsNone(data["commit"])
+            self.assertIsNone(data["dirty"])
+            self.assertEqual(output.read_bytes(), old)
+            self.assertIn("未知", self.command("--check"))
+
+    def test_gitfile_and_dirty_submodule(self):
+        self.create_repo()
+        child = self.root / "dependency"
+        child.mkdir()
+        self.create_repo(child)
+        self.git("-c", "protocol.file.allow=always", "submodule", "add", str(child), "child")
+        self.git("commit", "-qm", "submodule")
+        # 子模块目录中的 .git 是文件，应识别子模块自己的提交。
+        with mock.patch.object(build_skill, "ROOT", self.src / "child"):
+            self.assertEqual(build_skill.git_source(), (self.git("rev-parse", "HEAD", cwd=child), False))
+        (self.src / "child/untracked").touch()
+        self.command()
+        _, record = self.artifacts()
+        self.assertIs(json.loads(record.read_bytes())["dirty"], True)
+
+    def test_check_reports_missing_bad_or_unrelated_record_separately(self):
+        self.command("--install")
+        output, record = self.artifacts()
+        original = json.loads(record.read_bytes())
+        record.unlink()
+        self.assertIn("来源记录缺失", self.check())
+        self.assertFalse(record.exists())
+        for bad in ("{", "[]", json.dumps(dict(original, dirty=0)),
+                    json.dumps(dict(original, schema=2)),
+                    '{"dirty":false,' + json.dumps(original)[1:],
+                    json.dumps(dict(original, sha256=int("1" * 64))),
+                    json.dumps(dict(original, commit="short")),
+                    json.dumps(dict(original, version="9.8.7"))):
+            with self.subTest(bad=bad):
+                record.write_text(bad, encoding="utf-8")
+                out = self.check()
+                self.assertIn("来源记录无效", out)
+                self.assertIn("源码 ↔ ZIP：一致", out)
+                self.assertNotIn("ZIP 损坏", out)
+                self.assertEqual(record.read_text(encoding="utf-8"), bad)
+        record.write_text(json.dumps(original), encoding="utf-8")
+        os.utime(record, (1, 1))
+        self.assertIn("早于 ZIP", self.check())
+        # 仅改压缩包注释，运行文件完全不变，来源记录须独立报错。
+        with zipfile.ZipFile(output, "a") as package:
+            package.comment = b"other package"
+        out = self.check()
+        self.assertIn("SHA-256 不匹配", out)
+        self.assertIn("源码 ↔ ZIP：一致", out)
+        self.assertNotIn("ZIP 损坏", out)
+
+    def test_record_publication_error_preserves_new_install_and_zip(self):
+        self.command()
+        output, record = self.artifacts()
+        before = record.read_bytes()
+        self.change_template()
+        replace = os.replace
+
+        def deny_record(src, dest):
+            if dest == record:
+                raise OSError("interrupted")
+            replace(src, dest)
+
+        log = self.run_fault(mock.patch.object(os, "replace", deny_record))
+        self.assertIn("来源记录更新失败", log)
+        self.assertIn("已保留", log)
+        self.assertEqual(record.read_bytes(), before)
+        self.assertIn("SHA-256 不匹配", self.check())
+        self.command()
+        self.assertIn("SHA-256 匹配", self.check())
+        self.assertEqual(set(self.dist.iterdir()), {record, output})
+
+    def test_output_links_are_neither_read_nor_replaced(self):
+        self.command("--install")
+        output, record = self.artifacts()
+        for item in (record, output, self.dist):
+            with self.subTest(item=item):
+                original = self.root / item.name
+                item.rename(original)
+                item.symlink_to(original)
+                self.assertIn("符号链接", self.check(code=0 if item == record else 1))
+                self.assertIn("符号链接", self.command(code=1))
+                self.assertTrue(item.is_symlink())
+                item.unlink()
+                original.rename(item)
+
+    def test_antigravity_location_report_does_not_rewrite_links(self):
+        self.command("--install")
+        self.assertIn("Antigravity 未安装", self.check())
+        self.link.parent.mkdir(parents=True)
+        for target, expected in ((self.src / "plugin", "指向当前插件"),
+                                 (self.root, "指向其他位置"),
+                                 ("missing", "链接失效"), (self.link.name, "链接失效")):
+            with self.subTest(target=target):
+                self.link.symlink_to(target)
+                out = self.check()
+                self.assertIn(expected, out)
+                self.assertIn(str(target), out)
+                self.assertEqual(os.readlink(self.link), str(target))
+                self.link.unlink()
+        self.link.mkdir()
+        self.assertIn("非符号链接", self.check())
+
+    def test_missing_codex_reports_valid_package(self):
+        self.command()
+        out = self.command("--check", code=1)
+        self.assertIn("源码 ↔ ZIP：一致", out)
+        self.assertIn("SHA-256 匹配", out)
+        self.assertIn("Codex 未安装", out)
+        self.assertNotIn("ZIP 损坏", out)
 
     def change_template(self):
         with self.template.open("a", encoding="utf-8") as f:
@@ -201,6 +384,7 @@ class BuildCommandTests(unittest.TestCase):
             return read(folder)
 
         with mock.patch.multiple(build_skill, ROOT=self.src, PLUGIN=self.src / "plugin"), \
+                mock.patch.dict(os.environ, self.env), \
                 mock.patch.object(build_skill, "directory_files", deny_target), \
                 contextlib.redirect_stdout(log):
             self.assertEqual(build_skill.check(self.root / "build", output, self.target), 1)
@@ -224,7 +408,7 @@ class BuildCommandTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.run_fault(mock.patch.object(owner, name, side_effect=OSError("interrupted")))
                 self.assertEqual(output.read_bytes(), old)
-                self.assertEqual(list(self.dist.iterdir()), [output])
+                self.assertEqual(set(self.dist.iterdir()), {output, output.with_suffix(".json")})
                 self.assertFalse(self.target.exists())
 
     def test_last_replace_failure_preserves_install_and_supports_rebuild(self):

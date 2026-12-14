@@ -29,6 +29,21 @@
 
 [差异快照](../reports/upstream/2026-12-14-040838-5dc10a87-diff.md)与[逐项审阅](../reports/upstream/2026-12-14-review.md)列出九个首次审阅来源的完整提交、证据、候选与拒绝理由。保留三条未变基线，确认 mattpocock/skills 的四处范围外变化。只固定经核对的版本，九项仍为观察。热点修正来自本地误筛和模拟读错回归，未引入其他项目的打分算法。
 
+## 0.3.0 分层采纳
+
+候选、竞争做法与反例见[逐项证据](../reports/upstream/2026-12-14-review.md)。下表记录本版实际落点，均为自行改写。以[同题对照](../evals/RESULTS.md)检查效果。其余首审来源继续观察。
+
+| 来源与固定版本 | 实际采纳与本仓问题 | 取舍 |
+| --- | --- | --- |
+| mattpocock/skills · MIT · `dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf`，[初始化技能](https://github.com/mattpocock/skills/blob/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/engineering/setup-matt-pocock-skills/SKILL.md)与 [README](https://github.com/mattpocock/skills/blob/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/README.md) | `se-refactor` 先看用途和真实目标，保留链接并说明边界。原版漏报断链与越界链接。`scripts/build_skill.py` 借鉴固定来源，用外置 JSON 区分同内容与同一次构建。 | 限制编辑范围来自本地任务约定，元数据格式为本地设计。未引入自动迁移、锁文件或外部安装器。 |
+| Zhen-Bo/smell-check · MIT · `be754f15da3a0c511c1400c479d0c20399ecdd11`，[代码规则 L268–279](https://github.com/Zhen-Bo/smell-check/blob/be754f15da3a0c511c1400c479d0c20399ecdd11/references/rules-code.md#L268-L279) | `se-refactor` 从真实入口核实动态调用。`refactor-links` 用角色切换验证同名实现独立可达。 | 沿用原有证据优先级，不推导全局死代码、通用阈值或分数。 |
+| ciembor/agent-rules-books · MIT · `893a88a6fce3a80c565bf39ac65021b43a8b2990`，[接口复杂度 L96–114](https://github.com/ciembor/agent-rules-books/blob/893a88a6fce3a80c565bf39ac65021b43a8b2990/a-philosophy-of-software-design/a-philosophy-of-software-design.md#L96-L114) | `se-design` 要求写出调用顺序和恢复责任。`design-tradeoff-adr.md` 从比较抽象数改为比较状态、交接与副作用，解决仅改名转发和重复通知问题。 | 超时与重试的验证来自本仓案例。没有单凭函数长度或接口数量强制拆分。 |
+| obra/superpowers · MIT · `522986dabe61efd8bee711a6ffe30df679cf6195`，[测试说明 L21–52](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/test-driven-development/writing-good-tests.md#L21-L52)与[技能评测](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/writing-skills/references/testing-skills-with-subagents.md) | `testing-value.md` 在按需阅读时补边界对照和实际触发的断言，改前干净样本只笼统说验证了门槛。`evals/README.md` 补同题对照、侧效应复核与保留失败证据。 | 运费重复错误和替身偏差已能检出，核心审查入口不再加一遍。表征测试先通过原实现，拒绝先删除实现。 |
+
+**本地补强**。价格守卫采用 Python 比较语义和原实现的日志契约，用独立脚本把两种会员状态和异常输入交叉验证。Flutter 异步路径根据 Dart API 和历史回归修正。PR 未改动入口与无可靠基线停手已经覆盖，仅留用例。历史改写防护基于本地 Git 分叉、回退夹具。
+
+**暂缓或拒绝**。wondelai 的折扣反例用于比对既有表征测试思路，不引入通用分数。evanca、kevmoo、serverpod 和 ECC 的平台建议在出现具备 SDK 版本和公开 API 边界的正反例后复核。samber 的 Go 专属做法待有实际工程与语言用例后再评估。九项完整提交、文件位置、现有覆盖和反例均见[首审报告](../reports/upstream/2026-12-14-review.md)。
+
 ## 新增记录的要求
 
 - 写清上游提交 SHA（`pin` 之后从 sources.json 复制）。

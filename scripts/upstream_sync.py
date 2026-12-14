@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """上游跟踪。check 只查分支，check --diff 保存逐来源检查快照与分层报告。
-首次审阅或范围变动后用 pin <来源> --sha <报告中的完整提交号>。
+首次审阅、范围变动或分支历史改写后用 pin <来源> --sha <报告中的完整提交号>。
 只读取上游。采纳需审阅正文并在 upstream/ADOPTION.md 单独记录。
 """
 import argparse
@@ -100,6 +100,13 @@ def names(paths):
     return "、".join(f"`{repr(p)[1:-1]}`" for p in paths)
 
 
+def history_counts(repo, base, latest, *, local=False):
+    """返回仅旧基线可达、仅当前分支可达的提交数。"""
+    counts = git(["rev-list", "--left-right", "--count", f"{base}...{latest}"], cwd=repo, local=local)
+    old, new = counts.split()
+    return int(old), int(new)
+
+
 def describe_diff(src, repo, latest, lines):
     """返回异常路径。即使有改名或删除，也要显示对应的净变化。"""
     paths = scope(src)["paths"]
@@ -126,8 +133,13 @@ def describe_diff(src, repo, latest, lines):
         return missing
 
     revisions = f"{pinned}..{latest}"
-    count = git(["rev-list", "--count", revisions], cwd=repo).strip()
-    lines.append(f"- 相对基线，分支新增 {count} 个提交。以下按两端内容比较。")
+    old, new = history_counts(repo, pinned, latest)
+    if old:
+        change = "分支历史分叉" if new else "分支回退"
+        lines.append(f"- {change}，仅旧基线可达 {old} 个提交，仅当前分支可达 {new} 个提交。"
+                     "请复核两端内容后逐个来源指定 `--sha`。")
+    else:
+        lines.append(f"- 相对基线，分支新增 {new} 个提交。以下按两端内容比较。")
     log = git(["log", "--oneline", "--simplify-merges", revisions, "--", *paths], cwd=repo).strip()
     if log:
         lines += ["- 关注路径上的提交：", "", "```text", log, "```"]
@@ -236,7 +248,8 @@ def pin_target(src, sha):
         raise RuntimeError("检查报告丢失或路径异常")
     if hashlib.sha256(report.read_bytes()).hexdigest() != check["report_sha256"]:
         raise RuntimeError("报告内容已变化")
-    if sha is None:
+    implicit = sha is None
+    if implicit:
         if not reviewed(src):
             raise RuntimeError("首次审阅或范围变更需逐个来源指定 --sha")
         sha = check["sha"]
@@ -248,6 +261,11 @@ def pin_target(src, sha):
     if git(["cat-file", "-t", sha], cwd=repo, local=True).strip() != "commit":
         raise RuntimeError("--sha 必须指向提交")
     git(["merge-base", "--is-ancestor", sha, f"refs/heads/{src['branch']}"], cwd=repo, local=True)
+    # 根据实际提交复核祖先关系，兼容原有检查快照。
+    if implicit and src["pinned_sha"] != sha:
+        old, _ = history_counts(repo, src["pinned_sha"], sha, local=True)
+        if old:
+            raise RuntimeError("分支已回退或历史分叉，需逐个来源指定 --sha")
     return sha
 
 
@@ -282,8 +300,8 @@ def main():
     check.add_argument("--only", nargs="+", default=[], help="只检查指定来源，每次运行单独存档")
     pin = sub.add_parser("pin")
     pin.add_argument("ids", nargs="*", default=[])
-    pin.add_argument("--all", action="store_true", help="批量确认已审且范围不变的来源，任一异常则全部取消")
-    pin.add_argument("--sha", help="最近一次 check --diff 报告中已读的完整提交号，首审及范围变更必填")
+    pin.add_argument("--all", action="store_true", help="批量确认已审、范围不变且历史未改写的来源，任一异常则全部取消")
+    pin.add_argument("--sha", help="最近一次 check --diff 报告中已读的完整提交号，首审、范围变更或历史改写时必填")
     args = parser.parse_args()
     try:
         return cmd_check(args) if args.command == "check" else cmd_pin(args)

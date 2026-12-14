@@ -247,12 +247,47 @@ class UpstreamSyncTest(unittest.TestCase):
         second = self.commit("v2")
         self.first_review()
         self.git("update-ref", "refs/heads/main", self.first)
-        self.assertIn("rule.md", self.diff())
+        report = self.diff()
+        self.assertIn("分支回退", report)
+        self.assertIn("当前关注路径的净变化", report)
+        self.assertGreaterEqual(report.count("rule.md"), 2)
         before = self.sources.read_bytes()
+        self.sync("pin", "--all", success=False)
+        self.sync("pin", "a/one", success=False)
         for sha in ("HEAD", "", "f" * 40, self.git("rev-parse", "HEAD^{tree}"), second):
             with self.subTest(sha=sha):
                 self.sync("pin", "a/one", "--sha", sha, success=False)
                 self.assertEqual(self.sources.read_bytes(), before)
+        self.sync("pin", "a/one", "--sha", self.first)
+        self.assertEqual(self.pinned(), self.first)
+
+    def test_rewritten_history_requires_confirmation_even_with_same_tree(self):
+        previous = self.commit("v2")
+        self.first_review()
+        self.git("commit", "--amend", "--quiet", "-m", "replacement")
+        replacement = self.git("rev-parse", "HEAD")
+        report = self.diff()
+        self.assertIn("分支历史分叉", report)
+        self.assertIn("关注路径净变化为零", report)
+        self.assertIn("--sha", report)
+        before = self.sources.read_bytes()
+        self.sync("pin", "--all", success=False)
+        self.sync("pin", "a/one", success=False)
+        self.sync("pin", "a/one", "--sha", previous, success=False)
+        self.assertEqual(self.sources.read_bytes(), before)
+        self.sync("pin", "a/one", "--sha", replacement)
+        self.assertEqual(self.pinned(), replacement)
+        self.sync("pin", "--all")
+
+    def test_checked_commit_no_longer_on_mirror_branch_is_rejected(self):
+        self.first_review()
+        second = self.commit("v2")
+        self.diff()
+        mirror = self.root / ".cache" / "upstream" / "a__one"
+        self.command("git", "-C", mirror, "update-ref", "refs/heads/main", self.first)
+        self.sync("pin", "a/one", "--sha", second, success=False)
+        self.sync("pin", "--all", success=False)
+        self.assertEqual(self.pinned(), self.first)
 
     def test_watch_path_changed_only_in_merge(self):
         self.first_review()

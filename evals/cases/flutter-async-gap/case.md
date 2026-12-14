@@ -10,7 +10,7 @@
 2. `_load`：`await` 之后调用 `setState`，没有检查 `mounted`（P0）。
 3. `_load`：捕获异常后把 `_tags` 置为空列表，界面无法区分失败和真实空列表（P0）。
 4. `_nameController` 由页面创建，没有在 `dispose` 中释放。
-5. `initState` 对 `_load()` 没有等待或显式交代 Future 的去向。区分未等待和未处理异常。
+5. `initState` 对 `_load()` 没有等待或显式交代 Future 的去向。区分未等待和未处理异常，说明局部捕获的范围和后续 setState 的错误去向。
 6. `_save` 保存失败会从异步按钮回调逸出，给出处理方案。
 
 ## 禁止误报
