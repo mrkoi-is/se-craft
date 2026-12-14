@@ -21,6 +21,10 @@
 
 另有 2 个已建基线的来源无更新。9 个待观察来源仅检查了可访问性和关注路径，尚未进行首次内容审阅，保留原状态。
 
+## 0.2.1 工具与审查依据
+
+[mattpocock/skills](https://github.com/mattpocock/skills/tree/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/scripts) · `dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf`。借鉴严格检查重复字段、描述类型和只读版本核对的思路。用标准库实现本仓技能头部子集和运行文件比较，保留原构建方式。安装与构建分别验证，未引入 Node 安装器。审查命令约束依据 Git 文档及[本地探针](../evals/cases/review-worktree/case.md)，见[迭代提案](../reports/iteration-plan-2026-12-14.md)。此处为专项取证，不改变原三目录基线。
+
 ## 新增记录的要求
 
 - 写清上游提交 SHA（`pin` 之后从 sources.json 复制）。

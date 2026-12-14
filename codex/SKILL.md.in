@@ -7,6 +7,8 @@ metadata:
 
 # SE Craft
 
+只读审查第一步只加载审查指南。读完以后才查仓库状态，不能与读取指南并行。每次差异检查（含预览、补查与复核）都用 `git --no-optional-locks diff --no-ext-diff --no-textconv` 加所需范围，状态查询用 `git --no-optional-locks status`，依据见审查指南。
+
 按用户要的成果选择步骤，只读取当前需要的指南。以下路径均相对于本文件所在的技能根目录。
 
 | 用户意图 | 指南 | 默认产出 |

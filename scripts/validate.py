@@ -6,7 +6,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-import build_skill
+if __package__:
+    from . import build_skill
+    from .skill_header import parse_frontmatter
+else:
+    import build_skill
+    from skill_header import parse_frontmatter
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugin"
@@ -29,24 +34,10 @@ def rel(path):
     return path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
 
 
-def parse_frontmatter(text):
-    match = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-    if not match:
-        return None
-    fields, key = {}, None
-    for line in match.group(1).splitlines():
-        if line.startswith((" ", "\t")) and key:
-            fields[key] = (fields[key] + " " + line.strip()).strip()
-        elif ":" in line:
-            key, value = line.split(":", 1)
-            key = key.strip()
-            value = value.strip()
-            fields[key] = "" if value in (">", ">-", "|", "|-") else value
-    return fields
-
-
 def check_plugin():
-    meta = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
+    meta = json.loads(build_skill.checked_source(PLUGIN / "plugin.json").read_text(encoding="utf-8"))
+    if not isinstance(meta, dict):
+        raise ValueError("plugin.json 需要一个对象")
     extra = set(meta) - ALLOWED_PLUGIN_FIELDS
     if extra:
         err(f"plugin.json 含加载器会静默丢弃的字段：{sorted(extra)}")
@@ -67,18 +58,16 @@ def check_skills(base):
         if not skill.exists():
             err(f"{rel(skill_dir)} 缺少 SKILL.md")
             continue
-        text = skill.read_text(encoding="utf-8")
-        fields = parse_frontmatter(text)
-        if fields is None:
-            err(f"{rel(skill)} 缺少 frontmatter")
+        try:
+            if skill.is_relative_to(ROOT):
+                build_skill.checked_source(skill)
+            text = skill.read_text(encoding="utf-8")
+            fields = parse_frontmatter(text)
+        except (OSError, ValueError, RuntimeError) as exc:
+            err(f"{rel(skill)}：{exc}")
             continue
         if fields.get("name") != skill_dir.name:
             err(f"{rel(skill)} 的 name 与目录名不一致")
-        description = fields.get("description", "")
-        if len(description) < 40:
-            err(f"{rel(skill)} 的 description 过短，无法支撑触发判断")
-        if len(description) > 1024:
-            err(f"{rel(skill)} 的 description 超过 1024 字符")
         lines = len(text.splitlines())
         if lines > MAX_SKILL_LINES:
             err(f"{rel(skill)} 共 {lines} 行，超过 {MAX_SKILL_LINES} 行；把细节移到 references")
@@ -87,7 +76,7 @@ def check_skills(base):
 def check_links():
     pattern = re.compile(r"\]\(([^)\s]+)\)")
     for md in ROOT.rglob("*.md"):
-        if SKIP_DIRS & set(md.relative_to(ROOT).parts):
+        if SKIP_DIRS.intersection(md.relative_to(ROOT).parts) or md.is_symlink():
             continue
         in_code = False
         for number, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
@@ -145,9 +134,10 @@ def check_evals():
             err(f"{rel(case)} 缺少 case.md")
             continue
         text = spec.read_text(encoding="utf-8")
-        for section in ("## 必须发现", "## 禁止误报"):
-            if section not in text:
-                err(f"{rel(spec)} 缺少“{section[3:]}”小节")
+        for section in ("执行指令", "必须发现", "禁止误报"):
+            body = re.search(rf"^## +{section}[ \t]*\n(.*?)(?=^#{{1,2}} |\Z)", text, re.M | re.S)
+            if not body or not body[1].strip():
+                err(f"{rel(spec)} 缺少“{section}”小节或正文为空")
 
 
 def check_codex():
@@ -160,12 +150,15 @@ def check_codex():
                 err("技能版本与插件不符")
             if "$se-craft" not in (dest / "agents/openai.yaml").read_text(encoding="utf-8"):
                 err("Codex 示例缺少技能名")
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, RuntimeError) as exc:
         err(f"独立技能打包失败 {exc}")
 
 
 def main():
-    check_plugin()
+    try:
+        check_plugin()
+    except (ValueError, OSError, RuntimeError) as exc:
+        err(f"plugin.json：{exc}")
     check_codex()
     check_skills(PLUGIN / "skills")
     check_skills(ROOT / ".agents" / "skills")

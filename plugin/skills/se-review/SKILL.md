@@ -5,7 +5,9 @@ description: 只读审查代码、PR、工作区变更或架构，按证据给�
 
 # se-review 只读审查
 
-审查阶段只读。建议写在回复中，保留项目文件、索引、依赖与生成物。用户另有明确的修改要求时，把实施和验证作为独立步骤。
+先完整读取本指南，再单独开始取证。不要把状态预览与加载指南并行执行。审查阶段只读。建议写在回复中，保留项目文件、符号链接、暂存内容、依赖与生成物。用户另有明确的修改要求时，把实施和验证作为独立步骤。
+
+从首次预览到补查 HEAD 和最终复核，每次差异检查都用 `git --no-optional-locks diff --no-ext-diff --no-textconv` 加所需范围，禁用外部差异程序与文本转换器。状态查询用 `git --no-optional-locks status`，避免可选的索引刷新。依据见 [Git 差异选项](https://git-scm.com/docs/git-diff)与[后台状态查询](https://git-scm.com/docs/git-status#_background_refresh)。这些选项不能保证所有 Git 元数据不变。
 
 ## 锁定审查对象
 
@@ -13,9 +15,9 @@ description: 只读审查代码、PR、工作区变更或架构，按证据给�
 
 | 对象 | 取证方法 |
 | --- | --- |
-| 当前未提交工作 | 在仓库根分别查 `git diff --cached`、`git diff` 和 `git ls-files --others --exclude-standard -z`。读范围内的新文件，复核最终工作树，避免把暂存后又修正的问题报到最终版本。 |
-| 仅暂存区 | 只审 `git diff --cached`。需上下文时从索引读文件，防止后续编辑掩盖问题。 |
-| PR 或已提交分支 | 确认基线与目标引用。PR 通常看 `git diff BASE...TIP`，明确指定两个端点则比较两个快照。按目标版本读调用方和测试，排除无关的本地改动。 |
+| 当前未提交工作 | 在仓库根分别查 `git --no-optional-locks diff --no-ext-diff --no-textconv --cached`、`git --no-optional-locks diff --no-ext-diff --no-textconv` 和 `git ls-files --others --exclude-standard -z`。读范围内的新文件，复核最终工作树，避免把暂存后又修正的问题报到最终版本。 |
+| 仅暂存区 | 只审 `git --no-optional-locks diff --no-ext-diff --no-textconv --cached`。用 `git cat-file blob :路径` 读索引中的规格和上下文。只报本次暂存引入或放大的问题。基线也缺少的功能，若本次未承诺交付，不因本地有未跟踪文件就判为漏提交。 |
+| PR 或已提交分支 | 确认基线与目标引用。PR 通常看 `git --no-optional-locks diff --no-ext-diff --no-textconv BASE...TIP`，明确指定两个端点则比较两个快照。用 `git cat-file blob TIP:路径` 读目标版本的规格、入口和测试，排除本地改动。 |
 | 目录、文件或粘贴片段 | 按给定内容检查。无基线时只报告现状，不推断引入时间。片段无路径时用符号、相对行号或短摘录定位。 |
 
 缺失引用、命令失败、没有差异分别报告。只在范围明确包含工作区时合并未提交内容。对变更审查，区分新增或放大的问题和既有问题，指出改变行为的具体行。

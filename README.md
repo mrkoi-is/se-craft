@@ -23,6 +23,14 @@ python3 scripts/build_skill.py
 - **ChatGPT**。在 [Skills](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) 选择从电脑上传，使用 `dist/se-craft-<版本>.zip`。包内只有一个 `se-craft/SKILL.md` 入口，附界面配置、模式指南、共享资料和热点脚本。
 - **Antigravity**。原有链接继续指向 `plugin/`。全新安装时可执行 `ln -s "$PWD/plugin" "$HOME/.gemini/config/plugins/se-craft"`。插件使用 `se-review`、`se-design`、`se-refactor`。
 
+## 核对本机版本
+
+运行 `python3 scripts/build_skill.py --check`。命令在临时目录构建，通过相对路径、文件类型和 SHA-256 比较当前运行文件、同版本 ZIP 与 Codex 安装副本，分别显示三组差异。不会重装、改写 ZIP 或检查网络。内容全相同返回 0，有差异、缺失或不可判定返回 1。与 `--install` 互斥。
+
+安装会先检查目标，再暂存并校验两份产物。已有安装（包括悬空链接）会被拒绝，原 ZIP 不变。若安装成功后替换 ZIP 失败，命令返回非零并保留新安装。先用 `--check` 确认源码仍与安装一致，再运行 `python3 scripts/build_skill.py` 单独重打。源码已改时，重打包会包含当前改动。
+
+构建只读取源码树中的常规输入文件。请从真实源码修改，勿把输入或其父目录替换成链接。技能头部采用单行字符串，可有两空格缩进的 `metadata`。含冒号加空格等歧义的值请用双引号包裹。校验器只支持本仓使用的格式。
+
 ## 维护
 
 - 编辑 [原插件](plugin/README.md)、[独立入口模板](codex/SKILL.md.in)或[界面配置](codex/agents/openai.yaml)。版本号来自 [plugin.json](plugin/plugin.json)。打包时重写模式指南的本地链接，不需要在两处手工维护规则。
