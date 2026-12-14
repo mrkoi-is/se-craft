@@ -1,5 +1,7 @@
 # SE Craft
 
+**简体中文** · [English](README.en.md)
+
 [![最新版本](https://img.shields.io/github/v/release/mrkoi-is/se-craft?logo=github&label=Release&color=2563eb)](https://github.com/mrkoi-is/se-craft/releases/latest)
 [![构建需要 Python 3.9 或更高版本](https://img.shields.io/badge/Python-3.9%2B-3776ab?logo=python&logoColor=white)](#安装)
 [![Codex 安装指南](https://img.shields.io/badge/Codex-24292f)](#codex)
