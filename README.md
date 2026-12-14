@@ -1,5 +1,11 @@
 # SE Craft
 
+[![最新版本](https://img.shields.io/github/v/release/mrkoi-is/se-craft?logo=github&label=Release&color=2563eb)](https://github.com/mrkoi-is/se-craft/releases/latest)
+[![构建需要 Python 3.9 或更高版本](https://img.shields.io/badge/Python-3.9%2B-3776ab?logo=python&logoColor=white)](#安装)
+[![Codex 安装指南](https://img.shields.io/badge/Codex-24292f)](#codex)
+[![ChatGPT 安装指南](https://img.shields.io/badge/ChatGPT-087f68)](#chatgpt)
+[![Antigravity 安装指南](https://img.shields.io/badge/Antigravity-6554c0)](#antigravity)
+
 给 Codex、ChatGPT 和 Antigravity 的软件工程技能集。用它在提交前做只读代码审查，在动手前比较架构方案，在测试保护下重构代码。
 
 **[下载 v0.3.0 安装包](https://github.com/mrkoi-is/se-craft/releases/download/v0.3.0/se-craft-0.3.0.zip)** · [构建来源与 SHA-256](https://github.com/mrkoi-is/se-craft/releases/download/v0.3.0/se-craft-0.3.0.json) · [最新 Release](https://github.com/mrkoi-is/se-craft/releases/latest) · [所有版本](https://github.com/mrkoi-is/se-craft/releases)
