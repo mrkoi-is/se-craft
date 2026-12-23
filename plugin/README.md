@@ -1,6 +1,6 @@
 # SE Craft 插件
 
-插件本体。源码仓库说明见上级目录 [README](../README.md)。
+插件本体。源码仓库说明见上级目录 [README](../README.md) · [简体中文](../README.zh-CN.md)。
 
 | Skill | 职责 | 权限 |
 | --- | --- | --- |

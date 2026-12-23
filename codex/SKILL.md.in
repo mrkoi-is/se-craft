@@ -1,6 +1,6 @@
 ---
 name: se-craft
-description: 审查代码、PR 和软件架构，比较设计方案与起草 ADR，或在测试保护下按要求重构。适用于代码质量评估、模块边界和异步生命周期分析。Use for code review, architecture decisions and behavior-preserving refactoring.
+description: "Software engineering skills for Claude Code, Codex, Cursor, ChatGPT & Antigravity: read-only code & PR review, architecture trade-offs & ADR design, and test-gated behavior-preserving refactoring (with Flutter/Dart & Android/Kotlin guidance). 审查代码、PR 和软件架构，比较设计方案与起草 ADR，或在测试保护下按要求重构。"
 metadata:
   version: "@VERSION@"
 ---

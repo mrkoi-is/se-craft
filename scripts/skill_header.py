@@ -45,7 +45,11 @@ def parse_frontmatter(text):
                 fields[key] = {}
                 continue
         try:
-            dest[key] = _string((raw or "").strip())
+            stripped = (raw or "").strip()
+            if indent and key == "internal" and stripped in ("true", "false"):
+                dest[key] = stripped == "true"
+            else:
+                dest[key] = _string(stripped)
         except ValueError as exc:
             raise ValueError(f"第 {number} 行 {key}：{exc}") from exc
     if fields.get("metadata") == {}:

@@ -1,0 +1,27 @@
+{
+  "name": "se-craft-marketplace",
+  "owner": {
+    "name": "mrkoi-is",
+    "url": "https://github.com/mrkoi-is"
+  },
+  "metadata": {
+    "description": "SE Craft — Software engineering skills for read-only code review, architecture design, and test-gated refactoring."
+  },
+  "plugins": [
+    {
+      "name": "se-craft",
+      "source": "./",
+      "description": "Software engineering skills for read-only code & PR review, architecture ADR design, and test-gated refactoring (with Flutter/Dart & Android/Kotlin guidance).",
+      "version": "0.3.0",
+      "category": "development",
+      "keywords": [
+        "code-review",
+        "refactoring",
+        "architecture",
+        "adr",
+        "flutter",
+        "kotlin"
+      ]
+    }
+  ]
+}

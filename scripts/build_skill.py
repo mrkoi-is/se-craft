@@ -395,12 +395,43 @@ def publish(src, output, target=None):
         print(record)
 
 
+def sync_skills(src, target):
+    """原子更新仓库内发布的 skills/se-craft 目录，避免半写入或符号链接逃逸。"""
+    expected = directory_files(src)
+    if target.parent.is_symlink():
+        raise ValueError(f"发布目录不能是符号链接 {target.parent}")
+    if target.is_symlink():
+        raise ValueError(f"目标路径不能是符号链接 {target}")
+    if target.exists() and not target.is_dir():
+        raise ValueError(f"目标路径不是目录 {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        copy = Path(tmp) / NAME
+        shutil.copytree(src, copy)
+        if directory_files(copy) != expected:
+            raise ValueError("临时发布副本校验失败")
+        backup = Path(tmp) / f"{NAME}.bak"
+        moved = False
+        if target.exists():
+            target.rename(backup)
+            moved = True
+        try:
+            copy.rename(target)
+        except OSError:
+            if moved and backup.exists() and not target.exists():
+                backup.rename(target)
+            raise
+    print(target)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--install", action="store_true", help="同时安装到 Codex 全局目录，已有安装不覆盖")
     mode.add_argument("--check", action="store_true",
                       help="只读核对源码、ZIP 和 Codex 运行文件，另报构建来源和 Antigravity 链接")
+    mode.add_argument("--sync-skills", action="store_true",
+                      help="从插件源码同步生成仓库内 skills/se-craft 目录（供 npx skills add 与 Claude Code 使用）")
     args = parser.parse_args(argv)
     home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
     target = home / "skills" / NAME
@@ -413,6 +444,9 @@ def main(argv=None):
             output = ROOT / "dist" / f"{NAME}-{version}.zip"
             if args.check:
                 return check(src, output, target)
+            if args.sync_skills:
+                sync_skills(src, ROOT / "skills" / NAME)
+                return 0
             publish(src, output, target if args.install else None)
     except (OSError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error, EOFError) as exc:
         action = "无法判定源码一致性" if args.check else "构建或安装失败"

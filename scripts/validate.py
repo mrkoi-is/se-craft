@@ -164,6 +164,13 @@ def check_codex():
                 err("技能版本与插件不符")
             if "$se-craft" not in (dest / "agents/openai.yaml").read_text(encoding="utf-8"):
                 err("Codex 示例缺少技能名")
+            published = ROOT / "skills" / build_skill.NAME
+            if not published.is_dir() or published.is_symlink():
+                err("skills/se-craft 缺失或类型异常，请运行 python3 scripts/build_skill.py --sync-skills")
+            else:
+                check_skills(ROOT / "skills")
+                if build_skill.directory_files(published) != build_skill.directory_files(dest):
+                    err("skills/se-craft 与源码不一致，请运行 python3 scripts/build_skill.py --sync-skills")
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         err(f"独立技能打包失败 {exc}")
 

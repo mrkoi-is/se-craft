@@ -4,6 +4,8 @@
   "version": "0.3.0",
   "description": "软件架构设计、只读代码与架构审查、行为保持重构的工程体系；按语言按需加载规则（首期 Flutter/Dart、Android Kotlin）。",
   "author": { "name": "max" },
+  "homepage": "https://github.com/mrkoi-is/se-craft",
+  "repository": "https://github.com/mrkoi-is/se-craft",
   "suggestedPrompts": [
     "用 se-review scope=micro 审查这个目录的代码质量",
     "用 se-design 为这个新功能给出两个方案并写 ADR",

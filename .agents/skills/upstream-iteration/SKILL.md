@@ -1,6 +1,8 @@
 ---
 name: upstream-iteration
 description: 维护 se-craft 仓库本身：检查上游开源 Skill 项目的新变化，评估是否采纳，改写进插件，补评测并记录版本。Use when working in the se-craft repository and the user asks to sync upstream, review new upstream changes, add a new reference source, or release a new plugin version.
+metadata:
+  internal: true
 ---
 
 # upstream-iteration：跟踪上游并迭代插件

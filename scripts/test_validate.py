@@ -73,6 +73,26 @@ class ValidateTests(unittest.TestCase):
         entry.symlink_to(original)
         self.validate("se-refactor")
 
+    def test_internal_metadata_boolean_only(self):
+        self.validate()
+        entry = self.root / ".agents/skills/upstream-iteration/SKILL.md"
+        text = entry.read_text(encoding="utf-8")
+        entry.write_text(text.replace("internal: true", "internal: false"), encoding="utf-8")
+        self.validate()
+        entry.write_text(text.replace("internal: true", "internal: true\n  flag: true"), encoding="utf-8")
+        self.validate("flag")
+        entry.write_text(text.replace("internal: true", "version: true"), encoding="utf-8")
+        self.validate("version")
+
+    def test_published_skills_drift_detected(self):
+        skill_md = self.root / "skills/se-craft/SKILL.md"
+        skill_md.write_text(skill_md.read_text(encoding="utf-8") + "\ndrift\n", encoding="utf-8")
+        self.validate("skills/se-craft 与源码不一致")
+        result = subprocess.run([sys.executable, "-B", "scripts/build_skill.py", "--sync-skills"],
+                                cwd=self.root, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.validate()
+
 
 if __name__ == "__main__":
     unittest.main()
